@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☁️🔐 云卯 · 音频隐写 v0.2.5 测试版🏀🐔</title>
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 50%, #f0fdf4 100%); color: #1f2937; min-height: 100vh; }
+        
+        .warning-bar { background: #da3633; color: white; padding: 12px 16px; border-radius: 8px; text-align: center; margin-bottom: 20px; font-weight: 500; display: none; }
+        
+        .tip-bar { background: rgba(210, 153, 34, 0.15); border: 1px solid rgba(210, 153, 34, 0.3); color: #d29922; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; }
+        .card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 24px; margin-bottom: 24px; border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
+        h2 { margin-top: 0; color: #2563eb; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; font-size: 18px; }
+        .flex { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        input, button, .file-label { background: #ffffff; border: 1px solid #cbd5e1; color: #1f2937; padding: 10px 16px; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        input[type="password"], input[type="text"] { flex: 1; min-width: 180px; }
+        button { background: #238636; color: #fff; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; }
+        button:hover:not(:disabled) { background: #2ea043; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.danger { background: #da3633; }
+        button.danger:hover:not(:disabled) { background: #f85149; }
+        button.secondary { background: #1f6feb; }
+        button.secondary:hover:not(:disabled) { background: #388bfd; }
+        .status { padding: 12px; border-radius: 8px; background: #f8fafc; border-left: 4px solid #3b82f6; margin-top: 12px; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto; font-size: 13px; line-height: 1.6; color: #334155; }
+        .progress { width: 100%; height: 6px; background: #e2e8f0; border-radius: 4px; margin: 12px 0; overflow: hidden; }
+        .progress-bar { height: 100%; background: #3b82f6; border-radius: 4px; width: 0%; transition: width 0.15s ease; }
+        .file-label { display: inline-block; background: #f1f5f9; cursor: pointer; }
+        .file-label:hover { background: #e2e8f0; }
+        input[type="file"] { display: none; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 13px; color: #64748b; }
+        .checkbox-item input { width: auto; padding: 0; }
+        .file-info { margin-top: 12px; padding: 10px 14px; background: #f8fafc; border-radius: 8px; font-size: 13px; color: #64748b; line-height: 1.8; }
+        .file-info .highlight { color: #2563eb; font-weight: 500; }
+        .file-info .warn { color: #d97706; }
+        .file-info .danger { color: #dc2626; }
+        .preview-container { margin-top: 16px; padding: 16px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; display: none; }
+        .preview-container h3 { margin: 0 0 12px 0; font-size: 15px; color: #2563eb; }
+        .preview-box { width: 100%; max-height: 500px; overflow: auto; display: flex; justify-content: center; align-items: flex-start; border-radius: 6px; background: #ffffff; }
+        .preview-box img, .preview-box video { max-width: 100%; max-height: 480px; border-radius: 6px; }
+        .preview-box audio { width: 100%; padding: 20px; }
+        .preview-box iframe { width: 100%; height: 600px; border: none; border-radius: 6px; background: #fff; }
+        .preview-box pre { width: 100%; max-height: 480px; overflow: auto; margin: 0; padding: 16px; background: #f1f5f9; border-radius: 6px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; box-sizing: border-box; color: #334155; }
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .tip-text { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.6; }
+        .advanced-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+        .advanced-toggle { color: #64748b; font-size: 13px; cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 6px; }
+        .advanced-toggle::before { content: "▶"; font-size: 10px; transition: transform 0.2s; }
+        .advanced-section.open .advanced-toggle::before { transform: rotate(90deg); }
+        .advanced-content { display: none; margin-top: 12px; }
+        .advanced-section.open .advanced-content { display: block; }
+    </style>
+</head>
+<body>
+<h1>☁️🔐 云卯 · 音频隐写 </h1>
+<h2>v 0.2.5测试版</h2>
+<!-- 兼容性警告 -->
+<div id="compatWarning" class="warning-bar">
+    ⚠️ 当前浏览器不支持所需原生API，请使用好点的浏览器
+</div>
+<div class="tip-bar">
+    💡使用了LSBM算法，可通过LSB卡方检测和直方图分析，但目前仍有其他问题，比如低位熵值偏高，RS分析有微弱痕迹等。属于该简易实现框架下的精度瓶颈。因精力所限，高阶优化暂时搁置，当前版本足够满足日常隐私保护场景。
+    注：这玩意目前属于是防君子不防小人（使用文件头损坏功能可以直接让播放器显示文件损坏放弃看载入后的文件），专业人士可以通过工具发现异常，但是没密码不知道算法啥招没有，但是也不会有人闲得蛋疼去拿专业工具测你的每一个文件（那种情况下在大记忆恢复术面前啥都保不了你）。本工具仅用于学习研究、隐私保护等，不要拿着去干违法的事情，你若使用该工具，则默认你的一切行为与开发者无关，刀是切菜的不是砍人的。
+</div>
+<!-- 嵌入区域 -->
+<div class="card">
+    <h2>🔒 嵌入隐藏数据</h2>
+    <div class="flex">
+        
+    <a href="https://www.freeconvert.com/" target="_blank" 
+       class="file-label" 
+       style="text-decoration:none; text-align:center; display:inline-block; cursor:pointer;">
+       🔄 MP3转WAV
+    </a>
+        <label class="file-label">📂 载体WAV文件<input type="file" id="carrierInput" accept=".wav"></label>
+        <label class="file-label">📄 待隐藏文件<input type="file" id="payloadInput"></label>
+    </div>
+    <div class="flex">
+        <input type="password" id="embedPwd" placeholder="设置密码">
+        <label class="checkbox-item">
+            <input type="checkbox" id="embedDamageHeader">
+            <span>伪装文件头损坏</span>
+        </label>
+        <button id="embedBtn">开始嵌入</button>
+    </div>
+    <div class="advanced-section" id="embedAdvanced">
+        <div class="advanced-toggle" onclick="document.getElementById('embedAdvanced').classList.toggle('open')">
+            高级选项（自定义盐值 & 强度）
+        </div>
+        <div class="advanced-content">
+            <div class="flex">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="embedUseCustomSalt">
+                    <span>使用自定义盐值（需单独传递）</span>
+                </label>
+            </div>
+            <div class="flex">
+                <input type="text" id="embedCustomSalt" placeholder="输入自定义盐值（建议8位以上）" disabled>
+            </div>
+            <div class="flex">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="stealthMode" checked>
+                    <span>隐匿模式（高阈值+双比特分散，更难检测）</span>
+                </label>
+            </div>
+            <div class="tip-text">
+                隐匿模式启用后，仅使用音频高能量区域嵌入，并将数据分散到两个比特平面，显著降低统计特征，但容量减少约40%。
+            </div>
+        </div>
+    </div>
+    <div class="file-info" id="embedFileInfo">
+        请选择载体WAV文件与待隐藏文件
+    </div>
+    <div class="progress"><div class="progress-bar" id="embedProgress"></div></div>
+    <div class="status" id="embedStatus">等待操作...</div>
+</div>
+<!-- 提取区域 -->
+<div class="card">
+    <h2>🔓 提取隐藏数据</h2>
+    <div class="flex">
+        <label class="file-label">📂 隐写WAV文件<input type="file" id="stegoInput" accept=".wav"></label>
+    </div>
+    <div class="flex">
+        <input type="password" id="extractPwd" placeholder="输入密码">
+        <button id="extractBtn" class="danger">开始提取</button>
+    </div>
+    <div class="advanced-section" id="extractAdvanced">
+        <div class="advanced-toggle" onclick="document.getElementById('extractAdvanced').classList.toggle('open')">
+            高级选项（自定义盐值）
+        </div>
+        <div class="advanced-content">
+            <div class="flex">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="extractUseCustomSalt">
+                    <span>使用自定义盐值提取</span>
+                </label>
+            </div>
+            <div class="flex">
+                <input type="text" id="extractCustomSalt" placeholder="输入嵌入时使用的自定义盐值" disabled>
+            </div>
+        </div>
+    </div>
+    <div class="file-info" id="extractFileInfo">
+        请选择已嵌入数据的WAV文件
+    </div>
+    <div class="progress"><div class="progress-bar" id="extractProgress"></div></div>
+    <div class="status" id="extractStatus">等待操作...</div>
+    <div class="preview-container" id="previewContainer">
+        <h3>📁 提取结果</h3>
+        <div class="action-buttons">
+            <button class="secondary" id="downloadBtn">💾 下载到磁盘</button>
+            <button id="previewBtn">👁️ 浏览器内预览</button>
+        </div>
+        <div class="tip-text" id="previewTip"></div>
+        <div class="preview-box" id="previewBox"></div>
+    </div>
+</div>
+<div class="card">
+    <h2>🌠关于作者</h2>
+    <p>GitHub：https://github.com/StarHashing</p>
+</div>
+<script>
+(function() {
+    'use strict';
+    // ========== 全局配置 ==========
+    const SALT_LENGTH = 16;
+    const THRESHOLD_LENGTH = 2; // 阈值用2字节存储，支持0~65535
+    const HEADER_LENGTH = 4;
+    const MODE_FLAG_LENGTH = 1;
+    const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+    const PROGRESS_BATCH_BYTES = 256 * 1024;
+    const EMBED_RATE_WARN = 0.15;
+    const EMBED_RATE_LIMIT = 0.25;
+    const MAX_PREVIEW_SIZE = 10 * 1024 * 1024;
+    const MAX_FILENAME_BYTES = 255;
+    const BIT_PLANES = 2;
+    const NOISE_BLOCKS = 512;
+    const META_THRESHOLD = 32; // 元数据固定阈值，保证跨模式可靠提取
+    const SAFETY_FACTOR = 0.92; // 容量估算安全系数，兼顾准确性与冗余
+    // 随机数缓冲区
+    const randBuffer = new Uint8Array(4096);
+    let randIndex = randBuffer.length;
+    
+    // LSB翻转平衡计数器
+    let flipBalance = 0;
+    
+    // 提取结果缓存
+    let extractedBlob = null;
+    let extractedFileName = "recovered_file.dat";
+    
+    // ========== 初始化 ==========
+    window.addEventListener('DOMContentLoaded', () => {
+        const hasCompress = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+        const hasCrypto = typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined' && crypto.subtle;
+        const compatWarn = document.getElementById('compatWarning');
+        
+        if ((!hasCompress || !hasCrypto) && compatWarn) {
+            compatWarn.style.display = 'block';
+        }
+        
+        document.getElementById('embedUseCustomSalt').addEventListener('change', e => {
+            document.getElementById('embedCustomSalt').disabled = !e.target.checked;
+        });
+        document.getElementById('extractUseCustomSalt').addEventListener('change', e => {
+            document.getElementById('extractCustomSalt').disabled = !e.target.checked;
+        });
+        
+        document.getElementById('carrierInput').addEventListener('change', onCarrierSelect);
+        document.getElementById('payloadInput').addEventListener('change', onPayloadSelect);
+        document.getElementById('stegoInput').addEventListener('change', onStegoSelect);
+        
+        document.getElementById('embedBtn').addEventListener('click', onEmbed);
+        document.getElementById('extractBtn').addEventListener('click', onExtract);
+        document.getElementById('downloadBtn').addEventListener('click', onDownload);
+        document.getElementById('previewBtn').addEventListener('click', onPreview);
+        document.getElementById('stealthMode').addEventListener('change', () => {
+            const carrierFile = document.getElementById('carrierInput').files[0];
+            const payloadFile = document.getElementById('payloadInput').files[0];
+            if (carrierMeta && carrierFile) {
+                updateEmbedInfo(carrierFile, payloadFile);
+            }
+        });
+    });
+    
+    // ========== 工具函数 ==========
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+        if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+        return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    }
+    
+    function getRandomBit() {
+        if (randIndex >= randBuffer.length) {
+            crypto.getRandomValues(randBuffer);
+            randIndex = 0;
+        }
+        return randBuffer[randIndex++] & 1;
+    }
+    
+    function gcd(a, b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b) [a, b] = [b, a % b];
+        return a;
+    }
+    
+    // 伪随机数生成器（基于种子，用于比特平面选择）
+    function createPrng(seed) {
+        let state = seed >>> 0;
+        return function() {
+            state = Math.imul(state, 1664525) + 1013904223;
+            state = state >>> 0;
+            return state;
+        };
+    }
+    
+    function detectMimeType(bytes) {
+        if (bytes.length < 12) return 'application/octet-stream';
+        
+        if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'image/jpeg';
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+        if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return 'image/gif';
+        if (bytes[0] === 0x42 && bytes[1] === 0x4D) return 'image/bmp';
+        
+        if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+            const fmt = (bytes[8] << 24) | (bytes[9] << 16) | (bytes[10] << 8) | bytes[11];
+            if (fmt === 0x57415645) return 'audio/wav';
+            if (fmt === 0x57454250) return 'image/webp';
+        }
+        
+        if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'video/mp4';
+        
+        if ((bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0) || 
+            (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33)) return 'audio/mpeg';
+        
+        if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) return 'application/zip';
+        if (bytes[0] === 0x1F && bytes[1] === 0x8B && bytes[2] === 0x08) return 'application/gzip';
+        if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return 'application/pdf';
+        
+        try {
+            const sampleLen = Math.min(4096, bytes.length);
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            decoder.decode(bytes.slice(0, sampleLen));
+            return 'text/plain';
+        } catch (e) {}
+        return 'application/octet-stream';
+    }
+    
+    function mimeToExt(mime) {
+        const map = {
+            'image/jpeg': '.jpg',
+            'image/png': '.png',
+            'image/gif': '.gif',
+            'image/bmp': '.bmp',
+            'image/webp': '.webp',
+            'application/pdf': '.pdf',
+            'audio/wav': '.wav',
+            'audio/mpeg': '.mp3',
+            'video/mp4': '.mp4',
+            'text/plain': '.txt',
+            'application/zip': '.zip',
+            'application/gzip': '.gz',
+            'application/octet-stream': '.dat'
+        };
+        return map[mime] || '.dat';
+    }
+    
+    function ensureFileExtension(filename, mime) {
+    // 如果MIME是未知类型且原始文件名已有扩展名，则保留原文件名
+    if (mime === 'application/octet-stream' && filename.includes('.')) {
+        return filename;
+    }
+    const ext = mimeToExt(mime);
+    const lowerName = filename.toLowerCase();
+    for (const e of Object.values(mimeToExt)) {
+        if (lowerName.endsWith(e)) return filename;
+    }
+    return filename + ext;
+}
+    
+    // ========== 3轮Feistel安全排列（支持任意块大小） ==========
+    function createPermutation(totalSamples, seed) {
+        if (totalSamples <= 1) {
+            return { map: (idx) => 0, totalSamples };
+        }
+        
+        // 找到不小于总数的最小2的幂作为Feistel块大小
+        let blockSize = 1;
+        while (blockSize < totalSamples) blockSize <<= 1;
+        const bits = Math.ceil(Math.log2(blockSize));
+        const halfBits = Math.floor(bits / 2);    // 左半部分位数
+        const rightBits = bits - halfBits;         // 右半部分位数
+        const leftMask = (1 << halfBits) - 1;
+        const rightMask = (1 << rightBits) - 1;
+        
+        // 3轮Feistel轮函数密钥
+        const keys = [
+            Math.imul(seed, 0x9E3779B1) >>> 0,
+            Math.imul(seed, 0x85EBCA6B) >>> 0,
+            Math.imul(seed, 0xC2B2AE35) >>> 0
+        ];
+        
+        function feistelRound(x, roundKey) {
+            x = Math.imul(x ^ roundKey, 0xED558CCD) + roundKey;
+            return (x ^ (x >>> 13)) >>> 0;
+        }
+        
+        function feistelEncrypt(idx) {
+            let left = idx & leftMask;
+            let right = (idx >>> halfBits) & rightMask;
+            
+            for (let i = 0; i < 3; i++) {
+                const temp = right;
+                right = left ^ (feistelRound(right, keys[i]) & rightMask);
+                left = temp;
+            }
+            
+            return (left << rightBits) | right;
+        }
+        
+        // 循环映射保证落在有效范围内（双射）
+        function map(idx) {
+            let result = feistelEncrypt(idx);
+            while (result >= totalSamples) {
+                result = feistelEncrypt(result);
+            }
+            return result;
+        }
+        
+        return { map, totalSamples, blockSize };
+    }
+    
+    // ========== 高能量阈值计算 ==========
+    function calculateThreshold(sampleView, totalSamples, bytesPerSample, stealthMode) {
+        const step = Math.max(1, Math.floor(totalSamples / 5000));
+        const amplitudes = [];
+        let sumSq = 0;
+        let count = 0;
+        
+        for (let i = 0; i < totalSamples; i += step) {
+            const s = Math.abs(sampleView.getInt16(i * bytesPerSample, true));
+            amplitudes.push(s);
+            sumSq += s * s;
+            count++;
+        }
+        
+        amplitudes.sort((a, b) => b - a);
+        
+        if (stealthMode) {
+            const top25Index = Math.floor(amplitudes.length * 0.25);
+            return Math.max(32, amplitudes[top25Index] || 64);
+        } else {
+            const rms = Math.sqrt(sumSq / count);
+            return Math.max(16, Math.min(255, Math.floor(rms * 0.05)));
+        }
+    }
+    
+    function countUsableSamples(sampleView, perm, startIdx, endIdx, bytesPerSample, threshold) {
+        let count = 0;
+        for (let i = startIdx; i < endIdx; i++) {
+            const pos = perm.map(i);
+            const s = Math.abs(sampleView.getInt16(pos * bytesPerSample, true));
+            if (s > threshold) count++;
+        }
+        return count;
+    }
+    
+    // ==========双向翻转+兜底位翻转，极少返回null ==========
+    function embedLSBM(sample, targetBit, bitPlane, threshold) {
+        const mask = 1 << bitPlane;
+        const currentBit = (sample >> bitPlane) & 1;
+        
+        if (currentBit === targetBit) return sample;
+        
+        // 优先按平衡策略选方向，失败则尝试反向，保证尽可能不跳过样本
+        let primaryDelta, secondaryDelta;
+        if (flipBalance > 0) {
+            primaryDelta = currentBit === 1 ? (sample > 0 ? -mask : mask) : (sample > 0 ? mask : -mask);
+        } else if (flipBalance < 0) {
+            primaryDelta = currentBit === 0 ? (sample > 0 ? mask : -mask) : (sample > 0 ? -mask : mask);
+        } else {
+            primaryDelta = getRandomBit() ? mask : -mask;
+            if (sample < 0) primaryDelta = -primaryDelta;
+        }
+        secondaryDelta = -primaryDelta;
+        
+        // 尝试首选方向
+        let newVal = sample + primaryDelta;
+        if (newVal >= -32768 && newVal <= 32767 && Math.abs(newVal) > threshold) {
+            if (currentBit === 0) flipBalance++;
+            else flipBalance--;
+            return newVal;
+        }
+        
+        // 首选方向失败，尝试反向
+        newVal = sample + secondaryDelta;
+        if (newVal >= -32768 && newVal <= 32767 && Math.abs(newVal) > threshold) {
+            if (currentBit === 0) flipBalance++;
+            else flipBalance--;
+            return newVal;
+        }
+        
+        // 两个方向都失败（极端边界），强行翻转对应位作为兜底
+        const toggled = sample ^ mask;
+        if (Math.abs(toggled) > threshold) {
+            if (currentBit === 0) flipBalance++;
+            else flipBalance--;
+            return toggled;
+        }
+        
+        // 兜底也失败才返回null（极端边界情况）
+        return null;
+    }
+    
+    // ========== 嵌入端循环与提取端完全对称，支持跳过空窗口 ==========
+    function embedBytes(sampleView, bytes, perm, startIdx, threshold, bytesPerSample, options, onProgress) {
+        const { useRandomPlanes = false, planeSeed = 0, maxSearch = 2, planeCount = 1 } = options;
+        
+        const totalBits = bytes.length * 8;
+        let bitPos = 0;
+        let currentIdx = startIdx;
+        const totalSamples = perm.totalSamples;
+        let lastProgress = 0;
+        flipBalance = 0;
+        
+        const usedIndices = new Set(); // 存储物理样本位置
+        const planePrng = useRandomPlanes ? createPrng(planeSeed) : null;
+        
+        while (bitPos < totalBits) {
+            // 边界检查：索引耗尽时报错
+            if (currentIdx >= totalSamples) {
+                throw new Error(`载体容量不足，仅嵌入 ${Math.floor(bitPos / 8)} / ${bytes.length} 字节`);
+            }
+            
+            // 比特平面选择：每个窗口尝试前确定，与提取端PRNG状态严格同步
+            let bitPlane;
+            if (useRandomPlanes && planePrng) {
+                bitPlane = planePrng() % planeCount;
+            } else {
+                bitPlane = bitPos % planeCount;
+            }
+            
+            // 计算当前目标比特
+            const byteIdx = Math.floor(bitPos / 8);
+            const bitIdx = 7 - (bitPos % 8);
+            const targetBit = (bytes[byteIdx] >> bitIdx) & 1;
+            
+            let embedded = false;
+            
+            // 窗口内顺序查找，第一个可嵌入样本立即使用
+            for (let i = 0; i < maxSearch && currentIdx + i < totalSamples; i++) {
+                const rawIdx = currentIdx + i;
+                const pos = perm.map(rawIdx);
+                const sample = sampleView.getInt16(pos * bytesPerSample, true);
+                
+                if (Math.abs(sample) <= threshold) continue;
+                
+                const testSample = embedLSBM(sample, targetBit, bitPlane, threshold);
+                if (testSample !== null) {
+                    sampleView.setInt16(pos * bytesPerSample, testSample, true);
+                    usedIndices.add(pos);
+                    embedded = true;
+                    bitPos++;
+                    break;
+                }
+            }
+            
+            // 无论是否嵌入成功，统一跳过整个窗口
+            currentIdx += maxSearch;
+            
+            if (onProgress && bitPos - lastProgress >= PROGRESS_BATCH_BYTES * 8) {
+                onProgress(bitPos / totalBits);
+                lastProgress = bitPos;
+            }
+        }
+        
+        return { endIdx: currentIdx, embeddedBits: bitPos, usedIndices };
+    }
+    
+    // ========== 提取端（与嵌入端严格对称） ==========
+    function extractBytes(sampleView, byteCount, perm, startIdx, threshold, bytesPerSample, options, onProgress) {
+        const { useRandomPlanes = false, planeSeed = 0, searchStep = 2, planeCount = 1 } = options;
+        
+        const totalBits = byteCount * 8;
+        const result = new Uint8Array(byteCount);
+        let bitPos = 0;
+        let currentIdx = startIdx;
+        const totalSamples = perm.totalSamples;
+        let currentByte = 0;
+        let lastProgress = 0;
+        
+        const planePrng = useRandomPlanes ? createPrng(planeSeed) : null;
+        
+        while (bitPos < totalBits) {
+            // 边界检查与嵌入端完全一致：索引耗尽且还有比特未读取时报错
+            if (currentIdx >= totalSamples) {
+                throw new Error(`数据提取失败，仅读取 ${Math.floor(bitPos / 8)} / ${byteCount} 字节`);
+            }
+            
+            // 每个比特位先确定比特平面，推进PRNG状态，与嵌入严格同步
+            let bitPlane;
+            if (useRandomPlanes && planePrng) {
+                bitPlane = planePrng() % planeCount;
+            } else {
+                bitPlane = bitPos % planeCount;
+            }
+            
+            // 窗口内查找第一个可用样本，增加越界保护
+            let found = false;
+            for (let i = 0; i < searchStep; i++) {
+                if (currentIdx + i >= totalSamples) break; // 尾部越界直接终止窗口内搜索
+                
+                const rawIdx = currentIdx + i;
+                const pos = perm.map(rawIdx);
+                const sample = sampleView.getInt16(pos * bytesPerSample, true);
+                
+                if (Math.abs(sample) > threshold) {
+                    currentByte = (currentByte << 1) | ((sample >> bitPlane) & 1);
+                    bitPos++;
+                    found = true;
+                    
+                    if (bitPos % 8 === 0) {
+                        result[bitPos / 8 - 1] = currentByte;
+                        currentByte = 0;
+                    }
+                    break;
+                }
+            }
+            
+            // 无论是否找到，都跳过整个窗口，与嵌入步长对齐
+            currentIdx += searchStep;
+            
+            if (onProgress && bitPos - lastProgress >= PROGRESS_BATCH_BYTES * 8) {
+                onProgress(bitPos / totalBits);
+                lastProgress = bitPos;
+            }
+        }
+        
+        return { bytes: result, endIdx: currentIdx };
+    }
+    
+    // ========== 分块均匀噪声掩蔽（正确跳过已嵌入物理位置） ==========
+    function applyNoiseMasking(sampleView, totalSamples, bytesPerSample, threshold, usedIndices) {
+        const totalNoise = Math.floor(totalSamples * 0.02);
+        const blockSize = Math.floor(totalSamples / NOISE_BLOCKS);
+        const noisePerBlock = Math.floor(totalNoise / NOISE_BLOCKS);
+        const randBuf = new Uint32Array(1);
+        
+        for (let block = 0; block < NOISE_BLOCKS; block++) {
+            const blockStart = block * blockSize;
+            const blockEnd = Math.min(blockStart + blockSize, totalSamples);
+            
+            for (let i = 0; i < noisePerBlock; i++) {
+                // 块内均匀随机物理索引
+                crypto.getRandomValues(randBuf);
+                const idx = blockStart + Math.floor((randBuf[0] / 4294967296) * (blockEnd - blockStart));
+                
+                // 跳过已嵌入数据的物理位置
+                if (usedIndices.has(idx)) continue;
+                
+                const sample = sampleView.getInt16(idx * bytesPerSample, true);
+                const absSample = Math.abs(sample);
+                
+                // 只在中能量区域加噪声
+                if (absSample <= threshold) continue;
+                if (absSample > threshold * 3) continue;
+                
+                // 随机选择Bit0或Bit1翻转，与双比特模式匹配
+                const bitPlane = getRandomBit();
+                const delta = 1 << bitPlane;
+                const direction = getRandomBit() ? 1 : -1;
+                const newVal = sample + delta * direction;
+                
+                if (newVal >= -32768 && newVal <= 32767) {
+                    sampleView.setInt16(idx * bytesPerSample, newVal, true);
+                }
+            }
+        }
+    }
+    
+    // ========== WAV 解析（加固容错） ==========
+    function parseWavRiff(rawBuf) {
+        const view = new DataView(rawBuf.buffer, rawBuf.byteOffset, rawBuf.length);
+        
+        if (view.getUint32(0, false) !== 0x52494646) throw new Error("非RIFF格式文件");
+        if (view.getUint32(8, false) !== 0x57415645) throw new Error("非WAV音频文件");
+        
+        let offset = 12;
+        let fmtData = null;
+        let dataStart = 0;
+        let dataSize = 0;
+        const fileSize = rawBuf.length;
+        
+        while (offset + 8 <= fileSize) {
+            const chunkId = view.getUint32(offset, false);
+            let chunkLen = view.getUint32(offset + 4, true);
+            
+            // 异常块直接终止解析，避免死循环
+            if (chunkLen <= 0 || chunkLen > fileSize - offset - 8) break;
+            
+            if (chunkId === 0x666D7420) {
+                if (chunkLen < 16) throw new Error("fmt块格式异常");
+                fmtData = {
+                    formatTag: view.getUint16(offset + 8, true),
+                    channels: view.getUint16(offset + 10, true),
+                    sampleRate: view.getUint32(offset + 12, true),
+                    byteRate: view.getUint32(offset + 16, true),
+                    blockAlign: view.getUint16(offset + 20, true),
+                    bitsPerSample: view.getUint16(offset + 22, true)
+                };
+            } else if (chunkId === 0x64617461) {
+                dataStart = offset + 8;
+                dataSize = chunkLen;
+                break;
+            }
+            offset += 8 + chunkLen;
+            if (chunkLen % 2 !== 0) offset += 1;
+        }
+        
+        if (!fmtData) throw new Error("未找到fmt格式块");
+        if (dataStart === 0) throw new Error("未找到data音频块");
+        if (fmtData.formatTag !== 1) throw new Error("仅支持PCM格式WAV");
+        if (fmtData.bitsPerSample !== 16) throw new Error("仅支持16位深度WAV");
+        
+        const bytesPerSample = fmtData.bitsPerSample / 8;
+        const totalSamples = Math.floor(dataSize / bytesPerSample);
+        
+        if (totalSamples < 1024) throw new Error("音频时长过短，无法嵌入数据");
+        
+        const sampleView = new DataView(rawBuf.buffer, rawBuf.byteOffset + dataStart, dataSize);
+        
+        const thresholdNormal = calculateThreshold(sampleView, totalSamples, bytesPerSample, false);
+        const thresholdStealth = calculateThreshold(sampleView, totalSamples, bytesPerSample, true);
+        
+        const tempPerm = createPermutation(totalSamples, 0x9E3779B9);
+        const usableNormal = countUsableSamples(sampleView, tempPerm, 0, totalSamples, bytesPerSample, thresholdNormal);
+        const usableStealth = countUsableSamples(sampleView, tempPerm, 0, totalSamples, bytesPerSample, thresholdStealth);
+        
+        // 容量估算：考虑窗口步长 + 安全余量
+        const maxSearchNormal = 2;
+        const maxSearchStealth = 8;
+        const overheadBits = SALT_LENGTH * 8 + THRESHOLD_LENGTH * 8 + HEADER_LENGTH * 8 + MODE_FLAG_LENGTH * 8;
+        
+        const maxBitsNormal = Math.floor(usableNormal / maxSearchNormal * SAFETY_FACTOR);
+        const maxBitsStealth = Math.floor(usableStealth / maxSearchStealth * SAFETY_FACTOR);
+        
+        const maxPayloadNormal = Math.floor(Math.max(0, maxBitsNormal - overheadBits) / 8);
+        const maxPayloadStealth = Math.floor(Math.max(0, maxBitsStealth - overheadBits) / 8);
+        
+        return {
+            fullBuf: rawBuf,
+            fmt: fmtData,
+            dataStart,
+            dataSize,
+            totalSamples,
+            bytesPerSample,
+            thresholdNormal,
+            thresholdStealth,
+            usableNormal,
+            usableStealth,
+            maxPayloadNormal,
+            maxPayloadStealth,
+            sampleView
+        };
+    }
+    
+    // ========== 密码学函数 ==========
+    async function deriveMasterKeys(password, saltBytes) {
+        const enc = new TextEncoder();
+        const keyMat = await crypto.subtle.importKey(
+            "raw", enc.encode(password), "PBKDF2", false, ["deriveKey", "deriveBits"]
+        );
+        const aesKey = await crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: saltBytes, iterations: 150000, hash: "SHA-256" },
+            keyMat, { name: "AES-CTR", length: 256 }, false, ["encrypt", "decrypt"]
+        );
+        
+        // 派生排列种子 + 比特平面种子
+        const seedSalt = new Uint8Array(saltBytes.length + 4);
+        seedSalt.set(saltBytes);
+        seedSalt.set([0x73, 0x65, 0x65, 0x64], saltBytes.length);
+        
+        const seedBits = await crypto.subtle.deriveBits(
+            { name: "PBKDF2", salt: seedSalt, iterations: 150000, hash: "SHA-256" },
+            keyMat, 64
+        );
+        const dv = new DataView(seedBits);
+        const permSeed = dv.getUint32(0, true);
+        const planeSeed = dv.getUint32(4, true);
+        
+        return { aesKey, permSeed, planeSeed };
+    }
+    
+    async function gzipCompress(bytes) {
+        const cs = new CompressionStream("gzip");
+        const writer = cs.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const reader = cs.readable.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            total += value.length;
+        }
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const c of chunks) {
+            out.set(c, off);
+            off += c.length;
+        }
+        return out;
+    }
+    
+    async function gzipDecompress(bytes) {
+        const ds = new DecompressionStream("gzip");
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const reader = ds.readable.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            total += value.length;
+        }
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const c of chunks) {
+            out.set(c, off);
+            off += c.length;
+        }
+        return out;
+    }
+    
+    async function aesEncrypt(key, data) {
+        const iv = crypto.getRandomValues(new Uint8Array(16));
+        const enc = await crypto.subtle.encrypt(
+            { name: "AES-CTR", counter: iv, length: 128 }, key, data
+        );
+        const cipherBytes = new Uint8Array(enc);
+        const full = new Uint8Array(16 + cipherBytes.length);
+        full.set(iv, 0);
+        full.set(cipherBytes, 16);
+        return full;
+    }
+    
+    async function aesDecrypt(key, data) {
+        if (data.length < 16) throw new Error("密文格式错误，文件可能已损坏");
+        const iv = data.slice(0, 16);
+        const cipher = data.slice(16);
+        try {
+            const raw = await crypto.subtle.decrypt(
+                { name: "AES-CTR", counter: iv, length: 128 }, key, cipher
+            );
+            return new Uint8Array(raw);
+        } catch (e) {
+            throw new Error("解密失败，请检查密码或盐值是否正确");
+        }
+    }
+    
+    // ========== 文件读写 ==========
+    function readFileAsUint8(file) {
+        return new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(new Uint8Array(fr.result));
+            fr.onerror = () => rej(new Error("文件读取失败"));
+            fr.readAsArrayBuffer(file);
+        });
+    }
+    
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    
+    function patchBadHeader(fullBuf) {
+        const view = new DataView(fullBuf.buffer, fullBuf.byteOffset);
+        const realSize = fullBuf.length - 8;
+        const fakeSize = Math.max(44, Math.floor(realSize / 10));
+        view.setUint32(4, fakeSize, true);
+    }
+    
+    // ========== UI 事件处理 ==========
+    let carrierMeta = null;
+    
+    async function onCarrierSelect(e) {
+        const file = e.target.files[0];
+        const infoEl = document.getElementById('embedFileInfo');
+        carrierMeta = null;
+        
+        if (!file) {
+            infoEl.innerHTML = '请选择载体WAV文件与待隐藏文件';
+            return;
+        }
+        
+        try {
+            const buf = await readFileAsUint8(file);
+            carrierMeta = parseWavRiff(buf);
+            
+            const payloadFile = document.getElementById('payloadInput').files[0];
+            updateEmbedInfo(file, payloadFile);
+        } catch (err) {
+            infoEl.innerHTML = `<span class="danger">载体文件解析失败：${err.message}</span>`;
+        }
+    }
+    
+    function onPayloadSelect() {
+        const carrierFile = document.getElementById('carrierInput').files[0];
+        const payloadFile = document.getElementById('payloadInput').files[0];
+        
+        if (!carrierFile || !carrierMeta) {
+            document.getElementById('embedFileInfo').innerHTML = 
+                payloadFile ? '请先选择合法的载体WAV文件' : '请选择载体WAV文件与待隐藏文件';
+            return;
+        }
+        
+        updateEmbedInfo(carrierFile, payloadFile);
+    }
+    
+    function updateEmbedInfo(carrierFile, payloadFile) {
+        const infoEl = document.getElementById('embedFileInfo');
+        const meta = carrierMeta;
+        const rate = meta.fmt.sampleRate / 1000;
+        const duration = (meta.totalSamples / meta.fmt.channels / meta.fmt.sampleRate).toFixed(1);
+        const stealthMode = document.getElementById('stealthMode').checked;
+        
+        const threshold = stealthMode ? meta.thresholdStealth : meta.thresholdNormal;
+        const usableSamples = stealthMode ? meta.usableStealth : meta.usableNormal;
+        const maxPayload = stealthMode ? meta.maxPayloadStealth : meta.maxPayloadNormal;
+        const rateWarn = stealthMode ? EMBED_RATE_WARN : 0.3;
+        
+        let payloadHtml = '待隐藏文件：未选择';
+        if (payloadFile) {
+            const overflow = payloadFile.size > maxPayload;
+            const embedRate = payloadFile.size / maxPayload;
+            
+            let rateClass = '';
+            let rateText = '';
+            if (embedRate > 1) {
+                rateClass = 'danger';
+                rateText = '超出载体最大容量';
+            } else if (embedRate > rateWarn) {
+                rateClass = 'warn';
+                rateText = '嵌入率较高，建议减小文件';
+            } else {
+                rateClass = 'highlight';
+                rateText = '嵌入率安全';
+            }
+            
+            payloadHtml = `待隐藏文件：<span class="highlight">${payloadFile.name}</span>（${formatSize(payloadFile.size)}）
+                <span class="${rateClass}">${rateText}（约 ${(embedRate * 100).toFixed(1)}%）</span>
+                ${overflow ? '<br><span class="danger">⚠️ 超出载体最大容量</span>' : ''}`;
+        }
+        
+        infoEl.innerHTML = `
+            载体文件：<span class="highlight">${carrierFile.name}</span>（${formatSize(carrierFile.size)}）
+            音频参数：${meta.fmt.channels} 声道 · ${rate} kHz · 16 bit · 时长 ${duration} 秒
+            当前模式：${stealthMode ? '<span class="warn">隐匿模式（高抗检测）</span>' : '<span class="highlight">标准模式</span>'}
+            能量阈值：${threshold}（${stealthMode ? 'top 25%高能量样本' : '自适应阈值'}）
+            可用采样点：${usableSamples.toLocaleString()} / ${meta.totalSamples.toLocaleString()}
+            最大隐藏容量：<span class="highlight">${formatSize(maxPayload)}</span>
+            推荐安全容量：<span class="warn">${formatSize(Math.floor(maxPayload * rateWarn))}</span>（嵌入率${(rateWarn*100).toFixed(0)}%以内）
+            ${payloadHtml}
+        `;
+    }
+    
+    function onStegoSelect(e) {
+        const file = e.target.files[0];
+        const infoEl = document.getElementById('extractFileInfo');
+        
+        document.getElementById('previewContainer').style.display = 'none';
+        releasePreview();
+        extractedBlob = null;
+        
+        if (!file) {
+            infoEl.innerHTML = '请选择已嵌入数据的WAV文件';
+            return;
+        }
+        infoEl.innerHTML = `已选择文件：<span class="highlight">${file.name}</span>（${formatSize(file.size)}）`;
+    }
+    
+    // ========== 嵌入主流程 ==========
+    async function onEmbed() {
+        const btn = document.getElementById('embedBtn');
+        const statusEl = document.getElementById('embedStatus');
+        const progEl = document.getElementById('embedProgress');
+        
+        btn.disabled = true;
+        statusEl.textContent = '准备中...';
+        progEl.style.width = '0%';
+        
+        try {
+            const carrierFile = document.getElementById('carrierInput').files[0];
+            const payloadFile = document.getElementById('payloadInput').files[0];
+            const password = document.getElementById('embedPwd').value;
+            const useCustomSalt = document.getElementById('embedUseCustomSalt').checked;
+            const customSaltStr = document.getElementById('embedCustomSalt').value;
+            const damageHeader = document.getElementById('embedDamageHeader').checked;
+            const stealthMode = document.getElementById('stealthMode').checked;
+            
+            if (!carrierFile || !payloadFile || !password) {
+                throw new Error("请选择载体文件、待隐藏文件并输入密码");
+            }
+            if (useCustomSalt && customSaltStr.length < 4) {
+                throw new Error("自定义盐值至少4位字符");
+            }
+            if (!carrierMeta) {
+                throw new Error("载体文件未解析，请重新选择");
+            }
+            if (payloadFile.size > MAX_PAYLOAD_BYTES) {
+                throw new Error(`待隐藏文件过大，最大支持 ${formatSize(MAX_PAYLOAD_BYTES)}`);
+            }
+            
+            const threshold = stealthMode ? carrierMeta.thresholdStealth : carrierMeta.thresholdNormal;
+            const maxPayload = stealthMode ? carrierMeta.maxPayloadStealth : carrierMeta.maxPayloadNormal;
+            const totalUsedIndices = new Set();
+            
+            // 构造载荷
+            statusEl.textContent = '读取待隐藏文件...';
+            const payloadRaw = await readFileAsUint8(payloadFile);
+            const fileNameBytes = new TextEncoder().encode(payloadFile.name);
+            
+            if (fileNameBytes.length > MAX_FILENAME_BYTES) {
+                throw new Error(`文件名过长，最大支持${MAX_FILENAME_BYTES}字节`);
+            }
+            
+            const payloadWithName = new Uint8Array(2 + fileNameBytes.length + payloadRaw.length);
+            const dv = new DataView(payloadWithName.buffer);
+            dv.setUint16(0, fileNameBytes.length, true);
+            payloadWithName.set(fileNameBytes, 2);
+            payloadWithName.set(payloadRaw, 2 + fileNameBytes.length);
+            
+            // 压缩
+            statusEl.textContent = '压缩数据...';
+            const compressed = await gzipCompress(payloadWithName);
+            
+            // 加密
+            statusEl.textContent = '加密数据...';
+            let saltBytes;
+            if (useCustomSalt) {
+                saltBytes = new TextEncoder().encode(customSaltStr);
+            } else {
+                saltBytes = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
+            }
+            
+            const { aesKey, permSeed, planeSeed } = await deriveMasterKeys(password, saltBytes);
+            const encrypted = await aesEncrypt(aesKey, compressed);
+            
+            // 容量校验
+            if (encrypted.length > maxPayload) {
+                throw new Error(`载体容量不足，需要${formatSize(encrypted.length)}，可用${formatSize(maxPayload)}`);
+            }
+            
+            const embedRate = encrypted.length / maxPayload;
+            const rateWarn = stealthMode ? EMBED_RATE_WARN : 0.3;
+            
+            if (embedRate > rateWarn) {
+                const confirmGo = confirm(
+                    `当前嵌入率约为 ${(embedRate * 100).toFixed(1)}%，超过${rateWarn * 100}%推荐安全阈值。\n较高的嵌入率更容易被隐写分析工具检测到，是否继续？`
+                );
+                if (!confirmGo) {
+                    statusEl.textContent = '已取消嵌入';
+                    btn.disabled = false;
+                    return;
+                }
+            }
+            
+            // 固定排列（元数据用）
+            const saltPerm = createPermutation(carrierMeta.totalSamples, 0x9E3779B9);
+            let bodyStartIdx = 0;
+            
+            // 元数据统一使用双比特平面嵌入，固定阈值
+            const metaOptions = {
+                useRandomPlanes: false,
+                maxSearch: 4,
+                planeCount: 2
+            };
+            
+            // 嵌入盐值（使用固定元数据阈值）
+            if (!useCustomSalt) {
+                statusEl.textContent = '嵌入盐值...';
+                const saltResult = embedBytes(
+                    carrierMeta.sampleView, saltBytes, saltPerm, 0,
+                    META_THRESHOLD, carrierMeta.bytesPerSample, metaOptions
+                );
+                bodyStartIdx = saltResult.endIdx;
+                saltResult.usedIndices.forEach(idx => totalUsedIndices.add(idx));
+            }
+            
+            // 嵌入阈值（使用固定元数据阈值，2字节存储）
+            statusEl.textContent = '嵌入元数据...';
+            const thresholdBuf = new ArrayBuffer(THRESHOLD_LENGTH);
+            const thresholdView = new DataView(thresholdBuf);
+            thresholdView.setUint16(0, threshold, true);
+            const thresholdByte = new Uint8Array(thresholdBuf);
+            
+            const thresholdResult = embedBytes(
+                carrierMeta.sampleView, thresholdByte, saltPerm, bodyStartIdx,
+                META_THRESHOLD, carrierMeta.bytesPerSample, metaOptions
+            );
+            bodyStartIdx = thresholdResult.endIdx;
+            thresholdResult.usedIndices.forEach(idx => totalUsedIndices.add(idx));
+            
+            // 嵌入模式标志位
+            const modeByte = new Uint8Array([stealthMode ? 1 : 0]);
+            const modeResult = embedBytes(
+                carrierMeta.sampleView, modeByte, saltPerm, bodyStartIdx,
+                META_THRESHOLD, carrierMeta.bytesPerSample, metaOptions
+            );
+            bodyStartIdx = modeResult.endIdx;
+            modeResult.usedIndices.forEach(idx => totalUsedIndices.add(idx));
+            
+            // 主体排列（密码派生）
+            const bodyPerm = createPermutation(carrierMeta.totalSamples, permSeed);
+            
+            // 主体嵌入选项
+            const bodyOptions = {
+                useRandomPlanes: stealthMode,
+                planeSeed: planeSeed,
+                maxSearch: stealthMode ? 8 : 2,
+                planeCount: stealthMode ? BIT_PLANES : 1
+            };
+            
+            // 嵌入长度头
+            const lengthBytes = new Uint8Array(4);
+            new DataView(lengthBytes.buffer).setUint32(0, encrypted.length, true);
+            const lengthResult = embedBytes(
+                carrierMeta.sampleView, lengthBytes, bodyPerm, bodyStartIdx,
+                threshold, carrierMeta.bytesPerSample, bodyOptions
+            );
+            bodyStartIdx = lengthResult.endIdx;
+            lengthResult.usedIndices.forEach(idx => totalUsedIndices.add(idx));
+            
+            // 嵌入密文
+            statusEl.textContent = '嵌入密文数据...';
+            const embedResult = embedBytes(
+                carrierMeta.sampleView, encrypted, bodyPerm, bodyStartIdx,
+                threshold, carrierMeta.bytesPerSample, bodyOptions,
+                (progress) => {
+                    progEl.style.width = (progress * 100).toFixed(1) + '%';
+                    statusEl.textContent = `嵌入进度：${formatSize(Math.floor(progress * encrypted.length))} / ${formatSize(encrypted.length)}`;
+                }
+            );
+            embedResult.usedIndices.forEach(idx => totalUsedIndices.add(idx));
+            
+            // 噪声掩蔽
+            if (stealthMode) {
+                statusEl.textContent = '应用噪声掩蔽...';
+                applyNoiseMasking(
+                    carrierMeta.sampleView,
+                    carrierMeta.totalSamples,
+                    carrierMeta.bytesPerSample,
+                    threshold,
+                    totalUsedIndices
+                );
+            }
+            
+            // 伪装损坏
+            if (damageHeader) {
+                statusEl.textContent = '应用文件头伪装...';
+                patchBadHeader(carrierMeta.fullBuf);
+            }
+            
+            // 导出
+            statusEl.textContent = '生成输出文件...';
+            const outBlob = new Blob([carrierMeta.fullBuf], { type: 'audio/wav' });
+            const outName = damageHeader ? 'stego_broken.wav' : 'stego_normal.wav';
+            downloadBlob(outBlob, outName);
+            
+            progEl.style.width = '100%';
+            statusEl.textContent = `✅ 嵌入完成！
+输出文件：${outName}
+隐藏文件：${payloadFile.name}（${formatSize(payloadFile.size)} → 压缩加密后 ${formatSize(encrypted.length)}）
+实际嵌入率：${(embedRate * 100).toFixed(2)}%
+嵌入模式：${stealthMode ? '隐匿模式（Feistel排列+随机比特平面+分块噪声）' : '标准模式'}
+盐值模式：${useCustomSalt ? '自定义盐值（需单独传递）' : '自动随机隐式嵌入'}`;
+            
+        } catch (err) {
+            statusEl.textContent = "❌ 嵌入失败：" + err.message;
+            console.error(err);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+    // ========== 提取主流程 ==========
+    async function onExtract() {
+        const btn = document.getElementById('extractBtn');
+        const statusEl = document.getElementById('extractStatus');
+        const progEl = document.getElementById('extractProgress');
+        btn.disabled = true;
+        statusEl.textContent = '准备中...';
+        progEl.style.width = '0%';
+        document.getElementById('previewContainer').style.display = 'none';
+        releasePreview();
+        extractedBlob = null;
+        try {
+            const stegoFile = document.getElementById('stegoInput').files[0];
+            const password = document.getElementById('extractPwd').value;
+            const useCustomSalt = document.getElementById('extractUseCustomSalt').checked;
+            const customSaltStr = document.getElementById('extractCustomSalt').value;
+            if (!stegoFile || !password) {
+                throw new Error("请选择隐写文件并输入密码");
+            }
+            if (useCustomSalt && customSaltStr.length < 4) {
+                throw new Error("请输入正确的自定义盐值");
+            }
+            // 解析文件
+            statusEl.textContent = '解析音频文件...';
+            const buf = await readFileAsUint8(stegoFile);
+            const wavMeta = parseWavRiff(buf);
+            const saltPerm = createPermutation(wavMeta.totalSamples, 0x9E3779B9);
+            let saltBytes;
+            let bodyStartIdx = 0;
+            let extractThreshold = 0;
+            let stealthMode = false;
+            // 元数据提取选项
+            const metaOptions = { useRandomPlanes: false, searchStep: 4, planeCount: 2 };
+            // 处理盐值（使用固定元数据阈值）
+            if (useCustomSalt) {
+                saltBytes = new TextEncoder().encode(customSaltStr);
+            } else {
+                statusEl.textContent = '提取盐值...';
+                const saltResult = extractBytes(
+                    wavMeta.sampleView, SALT_LENGTH, saltPerm, 0,
+                    META_THRESHOLD, wavMeta.bytesPerSample, metaOptions
+                );
+                saltBytes = saltResult.bytes;
+                bodyStartIdx = saltResult.endIdx;
+            }
+            // 提取阈值（2字节）
+            statusEl.textContent = '提取元数据...';
+            try {
+                const thresholdResult = extractBytes(
+                    wavMeta.sampleView, THRESHOLD_LENGTH, saltPerm, bodyStartIdx,
+                    META_THRESHOLD, wavMeta.bytesPerSample, metaOptions
+                );
+                const embedThreshold = new DataView(thresholdResult.bytes.buffer).getUint16(0, true);
+                bodyStartIdx = thresholdResult.endIdx;
+                if (embedThreshold < 4 || embedThreshold > 32767) throw new Error("阈值异常");
+                extractThreshold = embedThreshold;
+            } catch (e) {
+                throw new Error("元数据提取失败，密码错误或文件不是有效隐写载体");
+            }
+            // 提取模式标志
+            try {
+                const modeResult = extractBytes(
+                    wavMeta.sampleView, MODE_FLAG_LENGTH, saltPerm, bodyStartIdx,
+                    META_THRESHOLD, wavMeta.bytesPerSample, metaOptions
+                );
+                stealthMode = modeResult.bytes[0] === 1;
+                bodyStartIdx = modeResult.endIdx;
+            } catch (e) {
+                throw new Error("模式标志提取失败，文件可能已损坏");
+            }
+            // 派生密钥和主体排列
+            statusEl.textContent = '验证密钥...';
+            const { aesKey, permSeed, planeSeed } = await deriveMasterKeys(password, saltBytes);
+            const bodyPerm = createPermutation(wavMeta.totalSamples, permSeed);
+            // 主体提取选项
+            const bodyOptions = {
+                useRandomPlanes: stealthMode,
+                planeSeed: planeSeed,
+                searchStep: stealthMode ? 8 : 2,
+                planeCount: stealthMode ? BIT_PLANES : 1
+            };
+            // 读取长度头
+            statusEl.textContent = '读取数据头...';
+            let lengthResult;
+            try {
+                lengthResult = extractBytes(
+                    wavMeta.sampleView, HEADER_LENGTH, bodyPerm, bodyStartIdx,
+                    extractThreshold, wavMeta.bytesPerSample, bodyOptions
+                );
+            } catch (e) {
+                throw new Error("数据头读取失败，密码错误或文件不是有效隐写载体");
+            }
+            const cipherByteCount = new DataView(lengthResult.bytes.buffer).getUint32(0, true);
+            // 防OOM校验
+            if (cipherByteCount <= 0 || cipherByteCount > MAX_PAYLOAD_BYTES) {
+                throw new Error(`数据长度异常（${formatSize(cipherByteCount)}），密码错误或文件已损坏`);
+            }
+            // 提取密文
+            statusEl.textContent = '提取密文数据...';
+            const cipherResult = extractBytes(
+                wavMeta.sampleView, cipherByteCount, bodyPerm, lengthResult.endIdx,
+                extractThreshold, wavMeta.bytesPerSample, bodyOptions,
+                (progress) => {
+                    progEl.style.width = (progress * 100).toFixed(1) + '%';
+                    statusEl.textContent = `提取进度：${formatSize(Math.floor(progress * cipherByteCount))} / ${formatSize(cipherByteCount)}`;
+                }
+            );
+            // 解密
+            statusEl.textContent = '解密数据...';
+            const decrypted = await aesDecrypt(aesKey, cipherResult.bytes);
+            // 解压
+            statusEl.textContent = '解压数据...';
+            let payloadBytes;
+            try {
+                payloadBytes = await gzipDecompress(decrypted);
+            } catch (e) {
+                throw new Error("数据解压失败，密码错误或文件已损坏");
+            }
+            // 解析文件名和内容
+            if (payloadBytes.length < 2) throw new Error("数据格式异常，文件可能已损坏");
+            const dv = new DataView(payloadBytes.buffer);
+            const nameLen = dv.getUint16(0, true);
+            if (nameLen <= 0 || nameLen > MAX_FILENAME_BYTES || nameLen > payloadBytes.length - 2) {
+                throw new Error("文件名解析失败，密码错误或文件已损坏");
+            }
+            const fileNameBytes = payloadBytes.slice(2, 2 + nameLen);
+            const fileName = new TextDecoder('utf-8').decode(fileNameBytes);
+            const fileData = payloadBytes.slice(2 + nameLen);
+            // 生成结果
+            let mimeType = detectMimeType(fileData);
+            // 如果无法识别类型，但原始文件名有常见文本扩展名，则强制设为文本
+if (mimeType === 'application/octet-stream' && fileName) {
+    const ext = fileName.split('.').pop().toLowerCase();
+    if (['txt', 'md', 'csv', 'json', 'xml', 'html', 'css', 'js'].includes(ext)) {
+        mimeType = 'text/plain';
+    }
+}
+            extractedBlob = new Blob([fileData], { type: mimeType });
+            extractedFileName = ensureFileExtension(fileName || 'recovered_file', mimeType);
+            // 显示预览
+            document.getElementById('previewContainer').style.display = 'block';
+            document.getElementById('previewTip').innerHTML = `
+                还原文件：<span class="highlight">${extractedFileName}</span>（${formatSize(fileData.length)}）
+                文件类型：${mimeType}
+                嵌入模式：${stealthMode ? '隐匿模式' : '标准模式'}
+                ${fileData.length > MAX_PREVIEW_SIZE ? '<br><span class="warn">文件较大，建议下载后查看</span>' : ''}
+            `;
+            progEl.style.width = '100%';
+            statusEl.textContent = `✅ 提取完成！成功还原文件「${extractedFileName}」`;
+        } catch (err) {
+            statusEl.textContent = "❌ 提取失败：" + err.message;
+            console.error(err);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+    // ========== 预览与下载 ==========
+    function onDownload() {
+        if (!extractedBlob) return;
+        downloadBlob(extractedBlob, extractedFileName);
+    }
+    
+    async function onPreview() {
+        if (!extractedBlob) return;
+        const box = document.getElementById('previewBox');
+        releasePreview();
+        
+        const type = extractedBlob.type;
+        const size = extractedBlob.size;
+        
+        if (size > MAX_PREVIEW_SIZE) {
+            box.innerHTML = `<div style="padding:40px; color:#d29922; text-align:center; width:100%;">
+                文件过大（${formatSize(size)}），不支持在线预览，请下载后查看
+            </div>`;
+            return;
+        }
+        
+        const url = URL.createObjectURL(extractedBlob);
+        box.dataset.blobUrl = url;
+        
+        if (type.startsWith('image/')) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.style.maxWidth = '100%';
+            img.style.borderRadius = '6px';
+            box.appendChild(img);
+        } else if (type.startsWith('video/')) {
+            const video = document.createElement('video');
+            video.src = url;
+            video.controls = true;
+            video.style.maxWidth = '100%';
+            video.style.borderRadius = '6px';
+            box.appendChild(video);
+        } else if (type.startsWith('audio/')) {
+            const audio = document.createElement('audio');
+            audio.src = url;
+            audio.controls = true;
+            audio.style.width = '100%';
+            audio.style.padding = '20px 0';
+            box.appendChild(audio);
+        } else if (type === 'text/plain') {
+            const text = await extractedBlob.text();
+            const pre = document.createElement('pre');
+            pre.textContent = text;
+            pre.style.whiteSpace = 'pre-wrap';
+            pre.style.wordBreak = 'break-all';
+            pre.style.padding = '16px';
+            pre.style.background = '#f8fafc';
+            pre.style.borderRadius = '6px';
+            pre.style.width = '100%';
+            pre.style.margin = '0';
+            pre.style.fontSize = '13px';
+            pre.style.lineHeight = '1.6';
+            box.appendChild(pre);
+        } else if (type === 'application/pdf') {
+            const iframe = document.createElement('iframe');
+            iframe.src = url;
+            iframe.style.width = '100%';
+            iframe.style.height = '600px';
+            iframe.style.border = 'none';
+            iframe.style.borderRadius = '6px';
+            iframe.style.background = '#fff';
+            box.appendChild(iframe);
+        } else {
+            box.innerHTML = `<div style="padding:40px; color:#64748b; text-align:center; width:100%;">
+                该文件类型（${type}）不支持在线预览，请下载后查看
+            </div>`;
+        }
+    }
+    
+    function releasePreview() {
+        const box = document.getElementById('previewBox');
+        const oldUrl = box.dataset.blobUrl;
+        if (oldUrl) {
+            URL.revokeObjectURL(oldUrl);
+        }
+        box.innerHTML = '';
+        box.dataset.blobUrl = '';
+    }
+    
+})();
+</script>
+</body>
+</html>
